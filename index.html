@@ -10,6 +10,7 @@
   input,button,select{font:inherit;padding:.4rem}
   li{display:flex;gap:.5rem;align-items:center;padding:.4rem .3rem;border-bottom:1px solid #ddd}
   li .main{flex:1;min-width:0} li small{color:#666}
+  .t a{color:#0b5cad;text-decoration:underline;word-break:break-all;position:relative;z-index:1}
   .clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;cursor:pointer}
   .more{font-size:1.2rem;line-height:1;padding:.3rem .6rem}
   .menu{position:fixed;background:#fff;border:1px solid #999;border-radius:6px;box-shadow:0 4px 14px #0003;display:flex;flex-direction:column;min-width:11rem;z-index:10}
@@ -388,7 +389,7 @@ function render() {
     if (page === 'watch') li.className += ' wl';
     if (page === 'mat') li.className += ' wl';
     const main = document.createElement('div'); main.className = 'main';
-    const t = document.createElement('div'); t.className = 't clamp'; t.textContent = it.title; t.onclick = () => openDetail(it.id);
+    const t = document.createElement('div'); t.className = 't clamp'; linkify(t, it.title); t.onclick = () => openDetail(it.id);
     const sm = document.createElement('small'); sm.textContent = metaText(it);
     main.append(t); if (page !== 'watch' && page !== 'mat') main.append(sm);
     if (page === 'priv' || page === 'work') { const d = document.createElement('div'); d.className = 'dcol'; d.textContent = it.dueDate ? dm(it.dueDate) : ''; d.title = 'Dato'; li.append(d); }
@@ -450,7 +451,7 @@ function showMenu(anchor, it) {
 let openId = null;
 function openDetail(id) {
   const it = store.items[id]; if (!it) return; openId = id;
-  $('dtext').textContent = it.title; $('dmeta').textContent = metaText(it);
+  $('dtext').innerHTML = ''; linkify($('dtext'), it.title); $('dmeta').textContent = metaText(it);
   $('detail').showModal();
 }
 $('dclose').onclick = () => $('detail').close();
@@ -507,6 +508,19 @@ function applySettings() {
   Object.entries(c).forEach(([k, v]) => r.setProperty('--c-' + k, v));
 }
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// Show every http(s) link in text as a clickable link. Other text stays plain.
+function linkify(parent, text) {
+  const re = /https?:\/\/[^\s]+/g; let last = 0, m;
+  while ((m = re.exec(text))) {
+    let url = m[0]; const trail = url.match(/[.,;:!?)\]]+$/); if (trail) url = url.slice(0, -trail[0].length);
+    if (m.index > last) parent.append(text.slice(last, m.index));
+    const a = document.createElement('a'); a.href = url; a.textContent = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+    a.onclick = e => e.stopPropagation(); // do not open the detail popup when a link is clicked
+    parent.append(a);
+    last = m.index + url.length; re.lastIndex = last;
+  }
+  if (last < text.length) parent.append(text.slice(last));
+}
 $('fbtn').onclick = () => $('fdlg').showModal();
 $('fclose').onclick = () => $('fdlg').close();
 $('fdlg').addEventListener('click', e => { if (e.target === $('fdlg')) $('fdlg').close(); });
@@ -608,7 +622,7 @@ function buildStars() {
     box.append(el('div', 'gh', name + ' (' + items.length + ')'));
     const ul = el('ul');
     items.forEach(it => {
-      const li = el('li', 'wl'), t = el('div', 't clamp main', it.title); t.onclick = () => openDetail(it.id);
+      const li = el('li', 'wl'), t = el('div', 't clamp main'); linkify(t, it.title); t.onclick = () => openDetail(it.id);
       li.append(t);
       if (it.dueDate) li.append(el('small', null, dm(it.dueDate)));
       li.append(mk('✓', 'chk', 'Ferdig', () => { C.updateItem(store, it.id, { done: true }); save(); }));
