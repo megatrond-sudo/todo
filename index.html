@@ -68,6 +68,16 @@
   .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.5rem .8rem;margin:.5rem 0}
   .sgrid label{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
   .sgrid input[type=color]{width:3rem;height:1.8rem;padding:0;border:1px solid #bbb;border-radius:4px;background:none}
+  .wx{border:1px solid #cfe0f0;border-radius:8px;padding:.5rem .6rem;margin:.5rem 0;background:#f5faff}
+  .wxh{display:flex;justify-content:space-between;align-items:center;gap:.5rem;font-size:.9rem;flex-wrap:wrap}
+  .wxnow{display:flex;align-items:center;gap:.4rem;font-size:1.5rem;font-weight:600;margin:.2rem 0}
+  .wxnow img{width:44px;height:44px}
+  .wxstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-size:.75rem}
+  .wxstrip img{width:34px;height:34px;display:block;margin:0 auto}
+  .wxstrip .wxhi{font-weight:600} .wxstrip .wxlo{color:#666}
+  .cell .dn{display:flex;justify-content:space-between;align-items:center;gap:2px;flex-wrap:wrap}
+  .wxc{display:inline-flex;align-items:center;gap:1px;font-size:.66rem;font-weight:600;color:#333;white-space:nowrap}
+  .wxc img{width:18px;height:18px}
   @media (max-width:600px){
     .cal{grid-template-columns:1fr} .cal .dow{display:none}
     .cell{min-height:0;padding:3px 5px} .cell .dd{display:none} .cell .dm{display:inline;font-size:.8rem}
@@ -82,7 +92,6 @@
   <button data-page="priv">PrivTODO</button>
   <button data-page="backlog">Backlog</button>
   <button data-page="quick">Quick</button>
-  <button data-page="recurring">Tog</button>
   <button data-page="interval">Recurring</button>
   <button data-page="watch">Watchlist</button>
   <button data-page="mat">Mat</button>
@@ -146,7 +155,8 @@ const $ = id => document.getElementById(id);
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const say = m => $('status').textContent = m;
 const opt = (sel, v, t) => sel.add(new Option(t, v));
-const pageOf = i => String(i.id).startsWith('rec-') ? 'recurring' : (i.list || 'work');
+// Tog items (list "recurring") now show on the Recurring page ("interval").
+const pageOf = i => (String(i.id).startsWith('rec-') || i.list === 'recurring') ? 'interval' : (i.list || 'work');
 C.CATEGORIES.forEach(c => { opt($('cat'), c, c); });
 C.SOURCES.forEach(s => { opt($('wsrc'), s, s); opt($('esrc'), s, s); });
 Object.entries(C.WHO).forEach(([k, v]) => { opt($('wwho'), k, v); opt($('ewho'), k, v); });
@@ -218,10 +228,10 @@ $('code').onclick = async () => {
   catch { prompt('Copy this setup link:', code); }
 };
 
-function pageTitle() { return { work: 'WorkTODO', priv: 'PrivTODO', backlog: 'Backlog', quick: 'Quick', recurring: 'Tog', interval: 'Recurring', watch: 'Watchlist', mat: 'Mat', dash: 'Dashboard', kveld: 'Kveld', settings: 'Settings' }[page]; }
-const FQ = ['recurring', 'interval'];
+function pageTitle() { return { work: 'WorkTODO', priv: 'PrivTODO', backlog: 'Backlog', quick: 'Quick', interval: 'Recurring', watch: 'Watchlist', mat: 'Mat', dash: 'Dashboard', kveld: 'Kveld', settings: 'Settings' }[page]; }
+const FQ = ['interval'];
 // Tog items without a saved frequency count as 30 days.
-const fOf = it => it.intervalDays || (pageOf(it) === 'recurring' ? 30 : null);   // pages with a frequency
+const fOf = it => it.intervalDays || (it.list === 'recurring' ? 30 : null);   // pages with a frequency
 const MON = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
 const dm = d => d ? d.slice(8, 10) + '/' + MON[+d.slice(5, 7) - 1] : '–';
 const dl = d => d ? (+d.slice(8, 10)) + '. ' + MON[+d.slice(5, 7) - 1] : '–';   // 9. nov
@@ -282,15 +292,14 @@ const SORTS = {
   backlog: { created: { label: 'Opprettet', type: 'date', get: i => i.createdAt }, name: { label: 'Navn', ...text(i => i.title) } },
   quick: { created: { label: 'Opprettet', type: 'date', get: i => i.createdAt }, name: { label: 'Navn', ...text(i => i.title) } },
   mat: { name: { label: 'Navn', ...text(i => i.title) }, created: { label: 'Opprettet', type: 'date', get: i => i.createdAt } },
-  recurring: { red: { label: 'Mest røde', type: 'red', get: togScore }, name: { label: 'Navn', ...text(i => i.title) }, last: { label: 'Sist gjort', type: 'date', get: i => i.lastPerformed }, next: { label: 'Neste', type: 'date', get: nextDue }, freq: { label: 'Frekvens', type: 'num', get: fOf } },
-  interval: { next: { label: 'Neste', type: 'date', get: nextDue }, name: { label: 'Navn', ...text(i => i.title) }, last: { label: 'Sist gjort', type: 'date', get: i => i.lastPerformed }, freq: { label: 'Frekvens', type: 'num', get: fOf } },
+  interval: { red: { label: 'Mest røde', type: 'red', get: togScore }, next: { label: 'Neste', type: 'date', get: nextDue }, name: { label: 'Navn', ...text(i => i.title) }, last: { label: 'Sist gjort', type: 'date', get: i => i.lastPerformed }, freq: { label: 'Frekvens', type: 'num', get: fOf } },
   watch: { manual: { label: 'Manuell rekkefølge', manual: true }, name: { label: 'Navn', ...text(i => i.title) }, src: { label: 'Kilde', ...text(i => i.source) }, who: { label: 'For hvem', type: 'num', get: i => ({ kids: 1, me: 2, both: 3 })[i.who] }, created: { label: 'Opprettet', type: 'date', get: i => i.createdAt } },
 };
 const DIRS = { text: ['A–Å', 'Å–A'], date: ['Eldst først', 'Nyest først'], num: ['Lavest først', 'Høyest først'], pri: ['Høy først', 'Lav først'], red: ['Minst røde først', 'Mest røde først'] };
-const DEFAULT_SORT = { work: { key: 'manual', dir: 'asc' }, priv: { key: 'manual', dir: 'asc' }, watch: { key: 'manual', dir: 'asc' }, backlog: { key: 'created', dir: 'asc' }, quick: { key: 'created', dir: 'asc' }, mat: { key: 'name', dir: 'asc' }, recurring: { key: 'red', dir: 'desc' }, interval: { key: 'next', dir: 'asc' } };
+const DEFAULT_SORT = { work: { key: 'manual', dir: 'asc' }, priv: { key: 'manual', dir: 'asc' }, watch: { key: 'manual', dir: 'asc' }, backlog: { key: 'created', dir: 'asc' }, quick: { key: 'created', dir: 'asc' }, mat: { key: 'name', dir: 'asc' }, interval: { key: 'red', dir: 'desc' } };
 const SK = 'todo-sort';
 const sortAll = () => { try { return JSON.parse(localStorage[SK] || '{}'); } catch { return {}; } };
-const NOSORT = ['quick', 'recurring', 'interval'];
+const NOSORT = ['quick', 'interval'];
 const sortState = p => { const s = NOSORT.includes(p) ? null : sortAll()[p]; return s && SORTS[p][s.key] ? s : DEFAULT_SORT[p]; };
 const setSort = (p, st) => { const a = sortAll(); a[p] = st; localStorage[SK] = JSON.stringify(a); render(); };
 // Empty values always go last, in both directions.
@@ -344,6 +353,8 @@ $('sdir').onchange = () => setSort(page, { key: $('skey').value, dir: $('sdir').
 
 // ---- Render ----
 const mk = (label, cls, title, fn) => { const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls; if (title) b.title = title; b.onclick = fn; return b; };
+// Marking an item done on WorkTODO, PrivTODO or Watchlist sets its date to today. Reopening keeps the date.
+const doneFields = (it, on) => on && ['work', 'priv', 'watch'].includes(pageOf(it)) ? { done: true, dueDate: today() } : { done: on };
 
 const SPECIAL = ['dash', 'kveld', 'settings'];
 function render() {
@@ -365,7 +376,7 @@ function render() {
   $('filterbar').hidden = !wp; $('fcat').hidden = page !== 'priv';
   $('qfilter').hidden = page !== 'quick';
   $('title').placeholder = page === 'mat' ? 'New dish' : page === 'kveld' ? 'New activity' : 'New task';
-  if (page === 'recurring') $('list').after($('add')); else $('status').after($('add'));  // Tog: add form at the bottom
+  if (page === 'interval') $('list').after($('add')); else $('status').after($('add'));  // Recurring: add form at the bottom
   $('sortbar').hidden = special || NOSORT.includes(page);
   $('fbtn').hidden = special || ($('sortbar').hidden && $('filterbar').hidden && $('wfilter').hidden && $('qfilter').hidden);
   if (!special) buildSortBar();
@@ -383,16 +394,17 @@ function render() {
   for (const [idx, it] of items.entries()) {
     const li = document.createElement('li');
     li.className = page === 'watch' ? 'w-' + it.who + (it.done ? ' done' : '')
-      : page === 'interval' ? ivClass(it) : page === 'recurring' ? togClass(it)
+      : page === 'interval' ? (it.list === 'recurring' ? togClass(it) : ivClass(it))
       : (it.done ? 'done ' : '') + (it.sprint && !it.done ? 'sprint' : '');
     if (it.hot && !it.done) li.className += ' hot';
     if (page === 'watch') li.className += ' wl';
     if (page === 'mat') li.className += ' wl';
     const main = document.createElement('div'); main.className = 'main';
     const t = document.createElement('div'); t.className = 't clamp'; linkify(t, it.title); t.onclick = () => openDetail(it.id);
-    const sm = document.createElement('small'); sm.textContent = metaText(it);
+    const sm = document.createElement('small');
+    sm.textContent = FQ.includes(page) ? 'Neste: ' + dm(nextDue(it)) : metaText(it);   // Recurring list: only the next date
     main.append(t); if (page !== 'watch' && page !== 'mat') main.append(sm);
-    if (page === 'priv' || page === 'work') { const d = document.createElement('div'); d.className = 'dcol'; d.textContent = it.dueDate ? dm(it.dueDate) : ''; d.title = 'Dato'; li.append(d); }
+    if (['priv', 'work', 'watch'].includes(page)) { const d = document.createElement('div'); d.className = 'dcol'; d.textContent = it.dueDate && (page !== 'watch' || it.done) ? dm(it.dueDate) : ''; d.title = 'Dato'; li.append(d); }   // Watchlist: date only on finished items
     li.append(main);
     if (['work', 'priv', 'quick', 'watch'].includes(page) && !it.done)
       li.append(mk('★', '', it.hot ? 'Fjern uthevning' : 'Utheve (rød, i dag, øverst)', () => {
@@ -436,7 +448,7 @@ function showMenu(anchor, it) {
   const p = pageOf(it);
   const menu = document.createElement('div'); menu.className = 'menu';
   const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { closeMenu(); fn(); }; menu.append(b); };
-  if (['work', 'priv', 'watch'].includes(p)) add(p === 'watch' ? (it.done ? 'Unwatch' : 'Mark as watched') : it.done ? 'Reopen' : 'Mark as done', () => { C.updateItem(store, it.id, { done: !it.done }); save(); });
+  if (['work', 'priv', 'watch'].includes(p)) add(p === 'watch' ? (it.done ? 'Unwatch' : 'Mark as watched') : it.done ? 'Reopen' : 'Mark as done', () => { C.updateItem(store, it.id, doneFields(it, !it.done)); save(); });
   if (p === 'priv' || p === 'work') add(it.sprint ? 'Remove from sprint' : 'Add to sprint', () => it.sprint ? (C.updateItem(store, it.id, { sprint: false }), save()) : openSprintDate(it.id, 'add'));
   if (p === 'priv') add('Flytt til Backlog', () => { C.updateItem(store, it.id, { list: 'backlog', hot: false, category: null, priority: null, dueDate: null, sprint: false, order: null }); save(); });
   add('Edit…', () => openEdit(it.id));
@@ -554,11 +566,11 @@ $('sdcancel').onclick = () => $('sdd').close();
 const DK = 'todo-dash';
 const DAYS_FULL = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
 const MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
-const KINDS = { work: 'WorkTODO', priv: 'PrivTODO', recurring: 'Tog', interval: 'Recurring', quick: 'Quick' };
+const KINDS = { work: 'WorkTODO', priv: 'PrivTODO', interval: 'Recurring', quick: 'Quick' };
 const dashDef = () => ({ sf: 'both', mf: 'all', kv: true, month: today().slice(0, 7), open: {} });
 const dash = () => { try { return { ...dashDef(), ...JSON.parse(localStorage[DK] || '{}') }; } catch { return dashDef(); } };
 const setDash = p => { localStorage[DK] = JSON.stringify({ ...dash(), ...p }); render(); };
-const calDate = it => { const p = pageOf(it); return !KINDS[p] ? null : (p === 'recurring' || p === 'interval') ? nextDue(it) : (it.dueDate || null); };
+const calDate = it => { const p = pageOf(it); return !KINDS[p] ? null : p === 'interval' ? nextDue(it) : (it.dueDate || null); };
 
 function section(key, title, build) {
   const d = el('details', 'dsec'); d.open = dash().open[key] !== false;
@@ -625,7 +637,7 @@ function buildStars() {
       const li = el('li', 'wl'), t = el('div', 't clamp main'); linkify(t, it.title); t.onclick = () => openDetail(it.id);
       li.append(t);
       if (it.dueDate) li.append(el('small', null, dm(it.dueDate)));
-      li.append(mk('✓', 'chk', 'Ferdig', () => { C.updateItem(store, it.id, { done: true }); save(); }));
+      li.append(mk('✓', 'chk', 'Ferdig', () => { C.updateItem(store, it.id, doneFields(it, true)); save(); }));
       ul.append(li);
     });
     box.append(ul);
@@ -683,8 +695,61 @@ function buildMonth() {
   box.append(grid); return box;
 }
 
+// ---- Weather (Yr / MET Norway) for Drengsrud, Asker ----
+const WX = { name: 'Drengsrud, Asker', lat: 59.8261, lon: 10.4053, url: 'https://www.yr.no/nb/v%C3%A6rvarsel/daglig-tabell/1-2600767/Norge/Akershus/Asker/Drengsrud' };
+const WK = 'todo-weather', WX_MAX_AGE = 30 * 6e4;   // reuse saved forecast for 30 minutes
+let wx = null, wxLoading = false;
+try { wx = JSON.parse(localStorage[WK] || 'null'); } catch { wx = null; }
+const wxIcon = (sym, px) => { const i = el('img'); i.src = 'https://api.met.no/weatherapi/weathericon/2.0/classic/' + (sym || 'cloudy') + '.svg'; i.alt = ''; i.width = px; i.height = px; i.loading = 'lazy'; return i; };
+const oslo = (d, o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', ...o }).format(d);
+// Turn the MET forecast into: now, and per Oslo date: high, low and a symbol (taken from the time closest to 12:00).
+function wxParse(data) {
+  const ts = data.properties.timeseries, days = {};
+  for (const e of ts) {
+    const d = new Date(e.time), date = oslo(d, { year: 'numeric', month: '2-digit', day: '2-digit' }).split('/').reverse().join('-');
+    const v = e.data.instant.details.air_temperature, o = days[date] || (days[date] = { hi: -99, lo: 99, sym: null, dist: 99 });
+    o.hi = Math.max(o.hi, v); o.lo = Math.min(o.lo, v);
+    const sym = (e.data.next_6_hours || e.data.next_1_hours || {}).summary;
+    const dist = Math.abs(+oslo(d, { hour: '2-digit', hourCycle: 'h23' }) - 12);
+    if (sym && dist < o.dist) { o.sym = sym.symbol_code; o.dist = dist; }
+  }
+  for (const k in days) { days[k].hi = Math.round(days[k].hi); days[k].lo = Math.round(days[k].lo); delete days[k].dist; }
+  const first = ts[0];
+  return { t: Date.now(), now: Math.round(first.data.instant.details.air_temperature), sym: (first.data.next_1_hours || first.data.next_6_hours || {}).summary?.symbol_code || null, days };
+}
+function buildWeather() {
+  const box = el('div', 'wx'), head = el('div', 'wxh');
+  const a = el('a', null, 'Åpne på Yr ↗'); a.href = WX.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  head.append(el('b', null, 'Vær · ' + WX.name), a); box.append(head);
+  if (wx) {
+    const now = el('div', 'wxnow'); now.append(wxIcon(wx.sym, 44), wx.now + '°'); box.append(now);
+    const strip = el('div', 'wxstrip');
+    Object.keys(wx.days).filter(d => d >= today()).sort().slice(0, 7).forEach(d => {
+      const c = el('div'), w = wx.days[d];
+      c.append(el('div', null, C.DAY_NAMES[C.weekday(d) - 1] + ' ' + dm(d)), wxIcon(w.sym, 34), el('div', 'wxhi', w.hi + '°'), el('div', 'wxlo', w.lo + '°'));
+      strip.append(c);
+    });
+    box.append(strip);
+  }
+  box.append(el('small', null, 'Yr, levert av MET Norway'));
+  if (!wx || Date.now() - wx.t > WX_MAX_AGE) loadWeather(box);
+  return box;
+}
+async function loadWeather(box) {
+  if (wxLoading) return; wxLoading = true;
+  try {
+    const r = await fetch('https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=' + WX.lat + '&lon=' + WX.lon);
+    if (!r.ok) throw new Error('MET ' + r.status);
+    wx = wxParse(await r.json()); localStorage[WK] = JSON.stringify(wx);
+    wxLoading = false; if (page === 'dash') render();   // only re-render on success, so a failure cannot loop
+  } catch (e) {
+    wxLoading = false; box.append(el('small', null, 'Kunne ikke hente været nå. Prøver igjen senere.'));
+  }
+}
+
 function renderDash() {
   const box = $('pagebox');
+  box.append(buildWeather());
   box.append(section('star', '★ Viktig (stjernemarkert)', buildStars), section('sprint', 'Sprint ' + C.sprintNumber(S(), today()), buildSprint), section('month', 'Måned', buildMonth));
 }
 
@@ -726,7 +791,7 @@ function renderKveld() {
 }
 
 // ---- Settings page ----
-const COLOR_LABELS = { accent: 'Aksent (topp-knapper)', hot: 'Stjerne / viktig', work: 'Kalender: WorkTODO', priv: 'Kalender: PrivTODO', recurring: 'Kalender: Tog', interval: 'Kalender: Recurring', quick: 'Kalender: Quick', kveldDone: 'Kveld: gjort', kveldMiss: 'Kveld: ikke gjort', kveldToday: 'Kveld: i dag', kveldOpen: 'Kveld: senere' };
+const COLOR_LABELS = { accent: 'Aksent (topp-knapper)', hot: 'Stjerne / viktig', work: 'Kalender: WorkTODO', priv: 'Kalender: PrivTODO', interval: 'Kalender: Recurring', quick: 'Kalender: Quick', kveldDone: 'Kveld: gjort', kveldMiss: 'Kveld: ikke gjort', kveldToday: 'Kveld: i dag', kveldOpen: 'Kveld: senere' };
 function renderSettings() {
   const s = S(), box = $('pagebox'), cfg = () => ({ sprintStart: s.sprintStart, sprintDays: s.sprintDays, colors: { ...s.colors } });
   const commit = c => { C.saveSettings(store, c); save(); };
@@ -760,6 +825,7 @@ $('add').onsubmit = e => {
   }
   if (FQ.includes(page)) Object.assign(f, { intervalDays: Math.round(+$('freq').value) || 30, lastPerformed: $('lastd').value || (page === 'interval' ? today() : null) });
   if (page === 'priv') Object.assign(f, { category: $('cat').value, priority: +$('pri').value || null });
+  if (page === 'quick') Object.assign(f, { hot: true, dueDate: today() });   // new Quick items start starred, like the ★ button
   if (page === 'priv' || page === 'work') {
     const date = $('due').value || (page === 'priv' ? today() : null), sp = $('asp').checked;
     Object.assign(f, { dueDate: date, sprint: sp }, C.datePatch({ sprint: sp }, date, S(), today()));
