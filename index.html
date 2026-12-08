@@ -700,7 +700,7 @@ const WX = { name: 'Drengsrud, Asker', lat: 59.8261, lon: 10.4053, url: 'https:/
 const WK = 'todo-weather', WX_MAX_AGE = 30 * 6e4;   // reuse saved forecast for 30 minutes
 let wx = null, wxLoading = false;
 try { wx = JSON.parse(localStorage[WK] || 'null'); } catch { wx = null; }
-const wxIcon = (sym, px) => { const i = el('img'); i.src = 'https://api.met.no/weatherapi/weathericon/2.0/classic/' + (sym || 'cloudy') + '.svg'; i.alt = ''; i.width = px; i.height = px; i.loading = 'lazy'; return i; };
+const wxIcon = (sym, px) => { const i = el('img'); i.src = 'https://raw.githubusercontent.com/metno/weathericons/main/weather/svg/' + (sym || 'cloudy') + '.svg'; i.alt = ''; i.width = px; i.height = px; i.loading = 'lazy'; return i; };
 const oslo = (d, o) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', ...o }).format(d);
 // Turn the MET forecast into: now, and per Oslo date: high, low and a symbol (taken from the time closest to 12:00).
 function wxParse(data) {
