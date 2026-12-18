@@ -28,7 +28,20 @@
   nav.bar{gap:.25rem;background:#eef0f4;padding:.25rem;border-radius:999px;width:fit-content;max-width:100%;overflow-x:auto;scrollbar-width:none}
   nav button{font-weight:600;font-size:.85rem;border:0;background:transparent;color:#4a5568;padding:.4rem .85rem;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
   nav button:hover{background:#dde2ea;color:#1a202c}
-  nav .on,nav .on:hover{background:#fff;color:var(--accent,#0b3d91);box-shadow:0 1px 4px #0003}
+  nav button{background:color-mix(in srgb,var(--c,#888) 14%,transparent);color:var(--c,#4a5568)}
+  nav button:hover{background:color-mix(in srgb,var(--c,#888) 28%,transparent);color:var(--c,#1a202c)}
+  nav .on,nav .on:hover{background:var(--c,#0b3d91);color:#fff;box-shadow:0 1px 4px #0003}
+  nav [data-page=dash]{--c:#546e7a}
+  nav [data-page=work]{--c:#1e88e5}
+  nav [data-page=priv]{--c:#8e24aa}
+  nav [data-page=backlog]{--c:#c62828}
+  nav [data-page=quick]{--c:#6d4c41}
+  nav [data-page=interval]{--c:#ef6c00}
+  nav [data-page=house]{--c:#2e7d32}
+  nav [data-page=watch]{--c:#d81b60}
+  nav [data-page=mat]{--c:#f9a825}
+  nav [data-page=kveld]{--c:#3949ab}
+  nav [data-page=settings]{--c:#78909c}
   .dcol{width:3rem;flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:#444;font-size:.9rem}
   .plus{padding:.2rem .55rem;font-weight:bold}
   @media (max-width:600px){
@@ -93,6 +106,7 @@
   <button data-page="backlog">Backlog</button>
   <button data-page="quick">Quick</button>
   <button data-page="interval">Recurring</button>
+  <button data-page="house">House</button>
   <button data-page="watch">Watchlist</button>
   <button data-page="mat">Mat</button>
   <button data-page="kveld">Kveld</button>
@@ -228,8 +242,8 @@ $('code').onclick = async () => {
   catch { prompt('Copy this setup link:', code); }
 };
 
-function pageTitle() { return { work: 'WorkTODO', priv: 'PrivTODO', backlog: 'Backlog', quick: 'Quick', interval: 'Recurring', watch: 'Watchlist', mat: 'Mat', dash: 'Dashboard', kveld: 'Kveld', settings: 'Settings' }[page]; }
-const FQ = ['interval'];
+function pageTitle() { return { work: 'WorkTODO', priv: 'PrivTODO', backlog: 'Backlog', quick: 'Quick', interval: 'Recurring', house: 'House', watch: 'Watchlist', mat: 'Mat', dash: 'Dashboard', kveld: 'Kveld', settings: 'Settings' }[page]; }
+const FQ = ['interval', 'house'];
 // Tog items without a saved frequency count as 30 days.
 const fOf = it => it.intervalDays || (it.list === 'recurring' ? 30 : null);   // pages with a frequency
 const MON = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -293,13 +307,15 @@ const SORTS = {
   quick: { created: { label: 'Opprettet', type: 'date', get: i => i.createdAt }, name: { label: 'Navn', ...text(i => i.title) } },
   mat: { name: { label: 'Navn', ...text(i => i.title) }, created: { label: 'Opprettet', type: 'date', get: i => i.createdAt } },
   interval: { red: { label: 'Mest røde', type: 'red', get: togScore }, next: { label: 'Neste', type: 'date', get: nextDue }, name: { label: 'Navn', ...text(i => i.title) }, last: { label: 'Sist gjort', type: 'date', get: i => i.lastPerformed }, freq: { label: 'Frekvens', type: 'num', get: fOf } },
+  house: null,
   watch: { manual: { label: 'Manuell rekkefølge', manual: true }, name: { label: 'Navn', ...text(i => i.title) }, src: { label: 'Kilde', ...text(i => i.source) }, who: { label: 'For hvem', type: 'num', get: i => ({ kids: 1, me: 2, both: 3 })[i.who] }, created: { label: 'Opprettet', type: 'date', get: i => i.createdAt } },
 };
 const DIRS = { text: ['A–Å', 'Å–A'], date: ['Eldst først', 'Nyest først'], num: ['Lavest først', 'Høyest først'], pri: ['Høy først', 'Lav først'], red: ['Minst røde først', 'Mest røde først'] };
-const DEFAULT_SORT = { work: { key: 'manual', dir: 'asc' }, priv: { key: 'manual', dir: 'asc' }, watch: { key: 'manual', dir: 'asc' }, backlog: { key: 'created', dir: 'asc' }, quick: { key: 'created', dir: 'asc' }, mat: { key: 'name', dir: 'asc' }, interval: { key: 'red', dir: 'desc' } };
+const DEFAULT_SORT = { work: { key: 'manual', dir: 'asc' }, priv: { key: 'manual', dir: 'asc' }, watch: { key: 'manual', dir: 'asc' }, backlog: { key: 'created', dir: 'asc' }, quick: { key: 'created', dir: 'asc' }, mat: { key: 'name', dir: 'asc' }, interval: { key: 'red', dir: 'desc' }, house: { key: 'red', dir: 'desc' } };
+SORTS.house = SORTS.interval;
 const SK = 'todo-sort';
 const sortAll = () => { try { return JSON.parse(localStorage[SK] || '{}'); } catch { return {}; } };
-const NOSORT = ['quick', 'interval'];
+const NOSORT = ['quick', 'interval', 'house'];
 const sortState = p => { const s = NOSORT.includes(p) ? null : sortAll()[p]; return s && SORTS[p][s.key] ? s : DEFAULT_SORT[p]; };
 const setSort = (p, st) => { const a = sortAll(); a[p] = st; localStorage[SK] = JSON.stringify(a); render(); };
 // Empty values always go last, in both directions.
@@ -376,7 +392,7 @@ function render() {
   $('filterbar').hidden = !wp; $('fcat').hidden = page !== 'priv';
   $('qfilter').hidden = page !== 'quick';
   $('title').placeholder = page === 'mat' ? 'New dish' : page === 'kveld' ? 'New activity' : 'New task';
-  if (page === 'interval') $('list').after($('add')); else $('status').after($('add'));  // Recurring: add form at the bottom
+  if (page === 'interval' || page === 'house') $('list').after($('add')); else $('status').after($('add'));  // Recurring: add form at the bottom
   $('sortbar').hidden = special || NOSORT.includes(page);
   $('fbtn').hidden = special || ($('sortbar').hidden && $('filterbar').hidden && $('wfilter').hidden && $('qfilter').hidden);
   if (!special) buildSortBar();
@@ -394,7 +410,7 @@ function render() {
   for (const [idx, it] of items.entries()) {
     const li = document.createElement('li');
     li.className = page === 'watch' ? 'w-' + it.who + (it.done ? ' done' : '')
-      : page === 'interval' ? (it.list === 'recurring' ? togClass(it) : ivClass(it))
+      : (page === 'interval' || page === 'house') ? (it.list === 'recurring' ? togClass(it) : ivClass(it))
       : (it.done ? 'done ' : '') + (it.sprint && !it.done ? 'sprint' : '');
     if (it.hot && !it.done) li.className += ' hot';
     if (page === 'watch') li.className += ' wl';
@@ -566,11 +582,11 @@ $('sdcancel').onclick = () => $('sdd').close();
 const DK = 'todo-dash';
 const DAYS_FULL = ['mandag', 'tirsdag', 'onsdag', 'torsdag', 'fredag', 'lørdag', 'søndag'];
 const MONTHS = ['januar', 'februar', 'mars', 'april', 'mai', 'juni', 'juli', 'august', 'september', 'oktober', 'november', 'desember'];
-const KINDS = { work: 'WorkTODO', priv: 'PrivTODO', interval: 'Recurring', quick: 'Quick' };
+const KINDS = { work: 'WorkTODO', priv: 'PrivTODO', interval: 'Recurring', house: 'House', quick: 'Quick' };
 const dashDef = () => ({ sf: 'both', mf: 'all', kv: true, month: today().slice(0, 7), open: {} });
 const dash = () => { try { return { ...dashDef(), ...JSON.parse(localStorage[DK] || '{}') }; } catch { return dashDef(); } };
 const setDash = p => { localStorage[DK] = JSON.stringify({ ...dash(), ...p }); render(); };
-const calDate = it => { const p = pageOf(it); return !KINDS[p] ? null : p === 'interval' ? nextDue(it) : (it.dueDate || null); };
+const calDate = it => { const p = pageOf(it); return !KINDS[p] ? null : (p === 'interval' || p === 'house') ? nextDue(it) : (it.dueDate || null); };
 
 function section(key, title, build) {
   const d = el('details', 'dsec'); d.open = dash().open[key] !== false;
@@ -593,7 +609,7 @@ function chip(it, late) {
   const c = el('div', 'chip' + (it.done ? ' done' : ''), (late === 'none' ? '? ' : late === 'old' ? '! ' : '') + (it.hot ? '★ ' : '') + it.title);
   c.style.background = 'var(--c-' + p + ')'; c.title = KINDS[p] + ': ' + it.title + (late === 'none' ? ' (uten dato - klikk for å sette dato)' : late === 'old' ? ' (dato passert - klikk for å sette ny dato)' : '');
   c.onclick = e => { e.stopPropagation(); late ? openSprintDate(it.id, 'date') : openEdit(it.id); };
-  if (p !== 'recurring' && p !== 'interval') {   // Tog and Recurring dates come from "last done", so they cannot be dragged
+  if (p !== 'recurring' && p !== 'interval' && p !== 'house') {   // Tog and Recurring dates come from "last done", so they cannot be dragged
     c.draggable = true;
     c.ondragstart = e => { e.dataTransfer.setData('text/plain', it.id); e.dataTransfer.effectAllowed = 'move'; };
   }
@@ -791,7 +807,7 @@ function renderKveld() {
 }
 
 // ---- Settings page ----
-const COLOR_LABELS = { accent: 'Aksent (topp-knapper)', hot: 'Stjerne / viktig', work: 'Kalender: WorkTODO', priv: 'Kalender: PrivTODO', interval: 'Kalender: Recurring', quick: 'Kalender: Quick', kveldDone: 'Kveld: gjort', kveldMiss: 'Kveld: ikke gjort', kveldToday: 'Kveld: i dag', kveldOpen: 'Kveld: senere' };
+const COLOR_LABELS = { accent: 'Aksent (topp-knapper)', hot: 'Stjerne / viktig', work: 'Kalender: WorkTODO', priv: 'Kalender: PrivTODO', interval: 'Kalender: Recurring', house: 'Kalender: House', quick: 'Kalender: Quick', kveldDone: 'Kveld: gjort', kveldMiss: 'Kveld: ikke gjort', kveldToday: 'Kveld: i dag', kveldOpen: 'Kveld: senere' };
 function renderSettings() {
   const s = S(), box = $('pagebox'), cfg = () => ({ sprintStart: s.sprintStart, sprintDays: s.sprintDays, colors: { ...s.colors } });
   const commit = c => { C.saveSettings(store, c); save(); };
@@ -823,7 +839,7 @@ $('add').onsubmit = e => {
     const mn = Math.min(1, ...C.activeItems(store).filter(i => i.list === 'watch').map(i => i.order || 0));
     Object.assign(f, { source: $('wsrc').value, who: $('wwho').value, alsoOn: [], order: mn - 1 });   // new titles go to the top
   }
-  if (FQ.includes(page)) Object.assign(f, { intervalDays: Math.round(+$('freq').value) || 30, lastPerformed: $('lastd').value || (page === 'interval' ? today() : null) });
+  if (FQ.includes(page)) Object.assign(f, { intervalDays: Math.round(+$('freq').value) || 30, lastPerformed: $('lastd').value || (page === 'interval' || page === 'house' ? today() : null) });
   if (page === 'priv') Object.assign(f, { category: $('cat').value, priority: +$('pri').value || null });
   if (page === 'quick') Object.assign(f, { hot: true, dueDate: today() });   // new Quick items start starred, like the ★ button
   if (page === 'priv' || page === 'work') {

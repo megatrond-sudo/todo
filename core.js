@@ -269,7 +269,7 @@
     sprintDays: 14,
     colors: {
       accent: '#0b3d91', hot: '#b71c1c',
-      work: '#1e88e5', priv: '#8e24aa', recurring: '#00897b', interval: '#ef6c00', quick: '#6d4c41',
+      work: '#1e88e5', priv: '#8e24aa', recurring: '#00897b', interval: '#ef6c00', house: '#795548', quick: '#6d4c41',
       kveldDone: '#2e7d32', kveldMiss: '#c62828', kveldOpen: '#607d8b', kveldToday: '#f9a825',
     },
   };
